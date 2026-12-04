@@ -1,34 +1,33 @@
 from dataclasses import dataclass
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 import torch
 from torch import Tensor
-import numpy as np
+import random
+
 
 @dataclass(frozen=True)
 class TrialConfig:
-    """
-    Configuration for synthetic Mante et al. (2013) task trials.
-    """
-    trial_duration: float = 750.0 # in ms
-    dt: int = 10 # in ms
+    """Configuration for synthetic Mante et al. (2013) task trials."""
+    trial_duration: float = 750.0  # in ms
+    dt: float = 10.0               # in ms
     sensory_noise_std: float = 0.15
 
     @property
     def time_steps(self) -> int:
-        """"N.o. discrete simulation time bins. """
+        """Number of discrete simulation time bins."""
         return int(self.trial_duration / self.dt)
 
 
 @dataclass(frozen=True)
 class TrialBatch:
-    """ Holds generated batch of trials. """
-    inputs: Tensor # Shape: (batch_size, time_steps, 4) -> The 4 are [u_m, u_c, ctx_m, ctx_c]
-    targets: Tensor
-    metadata: Optional[Dict[str, Any]] = None # Optional condition for dPCA grouping
+    """Holds a generated batch of trials."""
+    inputs: Tensor  # Shape: (batch_size, time_steps, 4) -> [u_m, u_c, ctx_m, ctx_c]
+    targets: Tensor  # Shape: (batch_size,) -> Labels: +1.0 or -1.0
+    metadata: Optional[Dict[str, Any]] = None  # Condition labels for dPCA grouping
 
     @property
     def batch_size(self) -> int:
-        """ Batch size direct from Tensor dimensions, i.e. n.o. trials. """
+        """Batch size direct from Tensor dimensions."""
         return self.inputs.shape[0]
 
     @property
@@ -46,33 +45,34 @@ class TrialBatch:
 
 
 class ManteTaskGenerator:
-    def __init__(self, config: TrialConfig):
+    def __init__(self, config: TrialConfig, seed: Optional[int] = 10):
         self.cfg = config
-        self.N = config.time_steps # timessteps
-        self.seed: int = 10
+        self.N = config.time_steps
+        self.seed = seed
+        if seed is not None:
+            torch.manual_seed(seed)
+            random.seed(seed)
 
     def generate_stimulus_stream(self, mean_coherence: float, noise_std: float) -> Tensor:
-        """ Sensory streams in Mante consist of constant stream of the mean value."""
-        noise = noise_std * torch.randn(self.N) # generates self.N random numbers from gaussian (0,1) in tensor
-        stream = mean_coherence + noise
-        return stream # a 1D tensor of shape (time_steps,)
+        """Generates mean coherence drift plus Gaussian white noise."""
+        noise = noise_std * torch.randn(self.N)
+        return mean_coherence + noise
 
     def determine_choice(self, motion_coh: float, colour_coh: float, context: str) -> int:
-        """ Returns the correct choice based on relevant context """
+        """Returns ground-truth choice (+1 or -1) based on active context."""
         if context == 'motion':
-            if motion_coh > 0:
-                return 1
-            return -1
-        if colour_coh > 0:
-            return 1
-        return -1
+            return 1 if motion_coh > 0 else -1
+        elif context == 'colour':
+            return 1 if colour_coh > 0 else -1
+        else:
+            raise ValueError(f"Unknown context: {context}. Must be 'motion' or 'colour'")
 
     def generate_trial(self, motion_coh: float, colour_coh: float, context: str) -> TrialBatch:
-        motion_stream = self.generate_stimulus_stream(mean_coherence=motion_coh, noise_std=self.cfg.sensory_noise_std)
-        colour_stream = self.generate_stimulus_stream(mean_coherence=colour_coh, noise_std=self.cfg.sensory_noise_std)
+        # 1. Sensory streams
+        motion_stream = self.generate_stimulus_stream(motion_coh, self.cfg.sensory_noise_std)
+        colour_stream = self.generate_stimulus_stream(colour_coh, self.cfg.sensory_noise_std)
 
-        # Channel 1 is motion context, Channel 2 is Colour context
-        # So if motion then the motion_ctx is a 1D tensor of 1s and the colour of 0s
+        # 2. Context channels
         if context == 'motion':
             ctx_m = torch.ones(self.N)
             ctx_c = torch.zeros(self.N)
@@ -82,62 +82,65 @@ class ManteTaskGenerator:
         else:
             raise ValueError(f"Unknown context: {context}. Must be 'motion' or 'colour'")
 
-        # Now have 4 1D tensors (motion_stream, colour_stream, ctx_m, ctx_c)
-        # Need to stack them
-        trial_matrix = torch.stack([motion_stream, colour_stream, ctx_m, ctx_c], dim=-1) # Stacks them as colums 
-        # i.e. like motion_stream, colour_stream, ctx_m, ctx_c arw the 'headings'
-        inputs_3d = trial_matrix.unsqueeze(0) # Turns it into a 3D tensor i.e. this
-        # is the first layer of the stack and now we can add more just like this on top
-        # the shape is now (1, 3, 4)
+        # 3. Stack into (time_steps, 4) and add batch dim -> (1, time_steps, 4)
+        trial_matrix = torch.stack([motion_stream, colour_stream, ctx_m, ctx_c], dim=-1)
+        inputs_3d = trial_matrix.unsqueeze(0)
 
-        choice = self.determine_choice(motion_coh=motion_coh, colour_coh=colour_coh, context=context)
-        targets = torch.tensor([choice], dtype=torch.float32) # warps scalar choice into 1d tensor (1,) so can be compared against
-        # networks prediction
+        # 4. Target label -> shape (1,)
+        choice = self.determine_choice(motion_coh, colour_coh, context)
+        targets = torch.tensor([choice], dtype=torch.float32)
+
         metadata = {
-        "motion_coh": [motion_coh],
-        "colour_coh": [colour_coh],
-        "context": [context]
+            "motion_coh": [motion_coh],
+            "colour_coh": [colour_coh],
+            "context": [context]
         }
-        # We store metadata as non-tensors for each trial so we can look back at it later
-        
         return TrialBatch(inputs=inputs_3d, targets=targets, metadata=metadata)
 
-
-    def generate_batch(self, batch_size: int) -> TrialBatch:
-        """
-        Coherences are calibrated to Monkey A's empirical psychophysical titration
-        (Figure 1b & Supplementary Section 2.2). While synthetic channels share identical
-        internal noise variance (sigma) by construction, adopting Monkey A's discrete 
-        thresholds (motion: +/-5%, 15%, 50%; colour: +/-6%, 18%, 50%) preserves direct 
-        alignment with experimental neurophysiology and tests network gating robustness 
-        under slight inter-modal input gain asymmetry.
-        """
-        # Using standard mente et al. discrete coherence levels
+    def generate_batch(self, batch_size: int, shuffle: bool = True) -> TrialBatch:
+        """Generates a balanced batch across the 72 Mante et al. conditions."""
+        # Monkey A calibrated thresholds
         motion_coherences = [-0.50, -0.15, -0.05, 0.05, 0.15, 0.50]
         colour_coherences = [-0.50, -0.18, -0.06, 0.06, 0.18, 0.50]
         contexts = ['motion', 'colour']
 
-        batch_inputs = []
-        batch_targets = []
-        batch_meta = {"motion_coh": [], "colour_coh": [], "context": []}
-
-        # Doing it balaces i.e. all coherence combinations 
         all_conditions = [
-                (m, c, ctx) for m in motion_coherences for c in colour_coherences for ctx in contexts
-            ]
-        conditions = [all_conditions[i % len(all_conditions)] for i in range(batch_size)]
+            (m, c, ctx) for m in motion_coherences for c in colour_coherences for ctx in contexts
+        ]
+
+        deck = []
+        while len(deck) < batch_size:
+            shuffled_round = all_conditions.copy()
+            random.shuffle(shuffled_round)
+            deck.extend(shuffled_round)
+        conditions = deck[:batch_size]
+
+
+        # Shuffle condition presentation order to prevent consecutive label clustering
+
+        batch_inputs: List[Tensor] = []
+        batch_targets: List[Tensor] = []
+        batch_meta: Dict[str, list] = {"motion_coh": [], "colour_coh": [], "context": []}
 
         for m_coh, c_coh, ctx in conditions:
             trial = self.generate_trial(m_coh, c_coh, ctx)
-            # trial.inputs is (1, time_steps, 4)
             batch_inputs.append(trial.inputs)
             batch_targets.append(trial.targets)
             batch_meta["motion_coh"].append(m_coh)
             batch_meta["colour_coh"].append(c_coh)
             batch_meta["context"].append(ctx)
 
-        # Concatenate all (1, time_steps, 4) trials along dim=0 -> (batch_size, time_steps, 4)
-        inputs_tensor = torch.cat(batch_inputs, dim=0)
-        targets_tensor = torch.cat(batch_targets, dim=0)
+        inputs_tensor = torch.cat(batch_inputs, dim=0)    # (batch_size, time_steps, 4) stacks them all
+        targets_tensor = torch.cat(batch_targets, dim=0)  # (batch_size,)
 
         return TrialBatch(inputs=inputs_tensor, targets=targets_tensor, metadata=batch_meta)
+
+
+if __name__ == '__main__':
+    cfg = TrialConfig(trial_duration=750.0, dt=10.0, sensory_noise_std=0.15)
+    gen = ManteTaskGenerator(cfg, seed=42)
+    batch = gen.generate_batch(batch_size=32, shuffle=True)
+
+    print("Batch inputs shape:", batch.inputs.shape)    # torch.Size([32, 75, 4])
+    print("Batch targets shape:", batch.targets.shape)  # torch.Size([32])
+    print("Sample target labels:", batch.targets[:5])   # e.g. tensor([ 1., -1.,  1., -1.,  1.])
