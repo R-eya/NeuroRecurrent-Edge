@@ -16,30 +16,27 @@ Currently implemented is an analytical **two-population rate attractor model** (
 
 ```mermaid
 flowchart LR
-    A["<b>1. task.py</b><br/>Synthesises 72 Mante conditions<br/>(B × 75 × 4 tensor)"] 
-    --> B["<b>2. dynamics.py</b><br/>2-Population rate model<br/>(Euler–Maruyama integration)"]
-    --> C["<b>3. plot_utils.py</b><br/>Phase portraits & nullclines<br/>(Bifurcation analysis)"]
-    --> D["<b>Figure</b><br/>phase_portrait_comparison.png"]
+    A["<b>1. Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts."] 
+    --> B["<b>2. Two Population Attractor: based on competition dynamics between Choice 1 ($r_1$) and Choice 2 ($r_2$), provides trajectories of evidence integration."]
+    --> C["<b>3. Computes nullclines and plots 2D phase portraits."]
 ```
 
-1. **`task.py`**: Generates synthetic visual trials with simultaneous motion and colour evidence streams plus tonic context flags.
-2. **`dynamics.py`**: Simulates competition between Choice 1 ($r_1$) and Choice 2 ($r_2$) decision pools using stochastic differential equations.
-3. **`plot_utils.py`**: Computes analytical nullclines, classifies fixed-point stability using numerical Jacobians, and renders 2D phase portraits.
 
----
+## 3. Mathematical Formulae
 
-## 3. Mathematical Formulation
-
-The two competing populations evolve according to coupled nonlinear rate equations:
+Two competing populations dynamics:
 
 $$\tau \frac{dr_1}{dt} = -r_1 + \phi(I_1), \qquad \tau \frac{dr_2}{dt} = -r_2 + \phi(I_2)$$
 
-where $\phi(x) = \max(0, \tanh(x))$ enforces biological non-negativity and maximum firing rate saturation.
+where $\phi(x) = \max(0, \tanh(x))$ enforces biological non-negativity and maximum firing rate saturation of 1.
 
-The total synaptic currents ($I_1, I_2$) combine recurrent self-excitation, mutual cross-inhibition, tonic background current, and push-pull sensory drive:
+The total synaptic currents ($I_1, I_2$) combine self-excitation, cross-inhibition, background current, and push-pull sensory drive:
 
 $$I_1 = w_{\text{self}} r_1 - w_{\text{cross}} r_2 + I_{\text{back}} + d$$
 $$I_2 = w_{\text{self}} r_2 - w_{\text{cross}} r_1 + I_{\text{back}} - d$$
+
+where drive, $ d = k_input((context_{motion} + g context_{colour}) u_{motion} + (conext_{colour} + g context_{motion}) u_{colour}) $
+and g is the factor by which irrelevant contextual evidence seeps in.
 
 - **Phase-Plane Analysis (`ctx=None`):** $d = k_{\text{in}} \cdot u$ (where $u$ is scalar sensory evidence).
 - **Full Task Simulation:** $d = k_{\text{in}} \left[(c_m + g_{\text{off}} c_c) u_m + (c_c + g_{\text{off}} c_m) u_c\right]$.
