@@ -16,9 +16,10 @@ Currently implemented is an analytical **two-population rate attractor model** (
 
 ```mermaid
 flowchart LR
-    A("<b>1. task.py </b><br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts.")
-    --> B("<b>2. dynamics.py </b><br>Two Population Attractor: based on competition dynamics between<br> Choice 1 ($$r_1$$) and Choice 2 ($$r_2$$), provides trajectories of evidence integration.")
-    --> C("<b>3. plot_utils.py </b><br>Computes nullclines and plots 2D phase portraits.")
+    A("<div style='width: 200px;'><b>1. task.py</b><br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts.</div>")
+    B("<div style='width: 200px;'><b>2. dynamics.py</b><br>Two Population Attractor: based on competition dynamics between Choice 1 [<i>r</i><sub>1</sub>] and Choice 2 [<i>r</i><sub>2</sub>] provides trajectories of evidence integration.</div>")
+    C("<div style='width: 200px;'><b>3. plot_utils.py</b><br>Computes nullclines and plots 2D phase portraits.</div>")
+    A-->B-->C
 
     classDef task fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
     classDef dyn fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
@@ -86,9 +87,9 @@ $$r_i(t + \Delta t) = \max\left(0,\, r_i(t) + \frac{dr_i}{dt}\Delta t + \sigma_{
 
 ![Phase Portrait Comparison](figures/phase_portrait_comparison.png)
 
-*Figure 1: 2D Phase portraits of competing decision pools ($$r_1$$ vs. $$r_2$$). <br>
-**Left:** Un-biased input ($$u = 0.00$$) exhibiting symmetric bistability. <br>
-**Right:** Biased input ($$u = +0.25$$) exhibiting asymmetric selection. Blue/Red curves: $$r_1$$ and $$r_2$$ nullclines. Black dots: stable attractors. White dot: saddle point. Dashed grey: decision threshold ($$0.7$$). Traces: trials starting at purple baseline $(0.1, 0.1)$.*
+*Figure 1: 2D Phase portraits of competing decision pools ($`r_1`$ vs. $`r_2`$). <br>
+**Left:** Un-biased input ($`u = 0.00`$) exhibiting symmetric bistability. <br>
+**Right:** Biased input ($`u = +0.25`$) exhibiting asymmetric selection. Blue/Red curves: $`r_1`$ and $`r_2`$ nullclines. Black dots: stable attractors. White dot: saddle point. Dashed grey: decision threshold ($`0.7`$). Traces: trials starting at purple baseline $`(0.1, 0.1)`$.*
 
 ---
 
