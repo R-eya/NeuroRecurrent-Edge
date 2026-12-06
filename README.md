@@ -16,9 +16,19 @@ Currently implemented is an analytical **two-population rate attractor model** (
 
 ```mermaid
 flowchart LR
-    A["<b>1. task.py <b><br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts."] 
-    --> B["<b>2. dynamics.py <b><br>Two Population Attractor: based on competition dynamics between Choice 1 ($$r_1$$) and Choice 2 ($$r_2$$), provides trajectories of evidence integration."]
-    --> C["<b>3. plot_utils.py <b><br>Computes nullclines and plots 2D phase portraits."]
+    A("<b>1. task.py </b><br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts.")
+    --> B("<b>2. dynamics.py </b><br>Two Population Attractor: based on competition dynamics between Choice 1 ($$r_1$$) and Choice 2 ($$r_2$$), provides trajectories of evidence integration.")
+    --> C("<b>3. plot_utils.py </b><br>Computes nullclines and plots 2D phase portraits.")
+
+    classDef task fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
+    classDef dyn fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+    classDef viz fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95;
+
+    class A task;
+    class B dyn;
+    class C viz;
+
+    linkStyle default stroke:#64748b,stroke-width:3px;
 ```
 
 
