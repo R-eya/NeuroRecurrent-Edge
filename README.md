@@ -16,9 +16,9 @@ Currently implemented is an analytical **two-population rate attractor model** (
 
 ```mermaid
 flowchart LR
-    A["<b>1. task.py <br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts."] 
-    --> B["<b>2. dynamics.py <br>Two Population Attractor: based on competition dynamics between Choice 1 ($r_1$) and Choice 2 ($r_2$), provides trajectories of evidence integration."]
-    --> C["<b>3. plit_utils.py <br>Computes nullclines and plots 2D phase portraits."]
+    A["<b>1. task.py <b><br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts."] 
+    --> B["<b>2. dynamics.py <b><br>Two Population Attractor: based on competition dynamics between Choice 1 ($$r_1$$) and Choice 2 ($$r_2$$), provides trajectories of evidence integration."]
+    --> C["<b>3. plot_utils.py <b><br>Computes nullclines and plots 2D phase portraits."]
 ```
 
 
@@ -51,25 +51,24 @@ $$r_i(t + \Delta t) = \max\left(0,\, r_i(t) + \frac{dr_i}{dt}\Delta t + \sigma_{
 
 | Parameter | Value | Description & Rationale |
 |---|---|---|
-| `trial_duration` | `750.0 ms` | Stimulus duration matching primate experiments (Mante et al. Supp. Sec 2.2). |
-| `dt` | `10.0 ms` | Sensory input bin width ($N = 75$ bins per trial). !!Explain {why a 10 ms bin width was chosen for sensory discretization}!! |
-| `sensory_noise_std` | `0.15` | Gaussian white noise added to evidence streams. !!Explain {how this noise represents sensory encoding variability}!! |
-| Coherences | 6 motion, 6 colour | Calibrated monkey A levels: motion $\pm(0.05, 0.15, 0.50)$, colour $\pm(0.06, 0.18, 0.50)$. |
-| Conditions | `72` | 6 motion $\times$ 6 colour $\times$ 2 contexts. Generated without replacement in shuffled blocks. |
+| `trial_duration` | `750.0 ms` | Stimulus duration. |
+| `dt` | `10.0 ms` | Gives 75 discrete time bins. |
+| `sensory_noise_std` | `0.15` | Gaussian white noise added to evidence streams. |
+| Coherences | 6 motion, 6 colour | Mante et al. (2013) from Figure 1. |
 
 ### Dynamical Model Parameters (`dynamics.py`)
 
 | Parameter | Value | Description & Rationale |
 |---|---|---|
 | `tau` ($\tau$) | `10.0 ms` | Synaptic integration time constant (Mante et al. Supp. Sec 7.2). |
-| `w_self` | `1.2` | Recurrent self-excitation. !!Explain {why local positive feedback is needed for working memory and attractor formation}!! |
-| `w_cross` | `1.5` | Mutual cross-inhibition. Must exceed `w_self` ($1.5 > 1.2$) to guarantee winner-take-all bistability. !!Explain {the mathematical bifurcation proof: why w_cross > w_self prevents runaway excitation}!! |
-| `i_back` ($I_0$) | `0.1` | Baseline tonic current. Sets resting baseline ($r_0 \approx 0.10$). !!Explain {how this connects to pre-stimulus baseline rates in Mante et al. Figure 2}!! |
-| `k_in` | `0.5` | Evidence coupling gain factor. !!Explain {how this scales sensory input into the dynamic range of recurrent currents}!! |
-| `noise_std` | `0.02` (sim) / `0.005` (plot) | Internal diffusion noise driving stochastic trial-to-trial variability. |
-| `decision_thresh` | `0.7` | Firing rate threshold determining decision commitment. !!Explain {why 0.7 was selected relative to the saddle point and the attractors}!! |
-| `g_off` | `0.2` | Attenuation gain on the irrelevant sensory channel. !!Explain {why this stands as an early-selection approximation before full RNN training}!! |
-| `n_sub` | `10` | 1 ms sub-steps ($\Delta t / \tau = 0.1$) ensuring numerical stability during Euler integration. |
+| `w_self` | `1.2` | Recurrent self-excitation.  |
+| `w_cross` | `1.5` | Cross population inhibition. ($w_corss > w_self$) to guarantee "winner-take-all". |
+| `i_back` ($I_0$) | `0.1` | Baseline membrane current. |
+| `k_in` | `0.5` | Evidence coupling gain factor, i.e. the impact the evidence has. |
+| `noise_std` | `0.02` | Trial to trial variability. |
+| `decision_thresh` | `0.7` | Firing rate threshold determining decision has been made. |
+| `g_off` | `0.2` | Factor by which irrelevant contextual evidence seeps in. |
+| `n_sub` | `10` | 1 ms sub-steps ($\Delta t / \tau = 0.1$) - for euler-maruyama step integration. |
 
 ---
 
@@ -77,51 +76,32 @@ $$r_i(t + \Delta t) = \max\left(0,\, r_i(t) + \frac{dr_i}{dt}\Delta t + \sigma_{
 
 ![Phase Portrait Comparison](figures/phase_portrait_comparison.png)
 
-*Figure 1: 2D Phase portraits of competing decision pools ($r_1$ vs. $r_2$). **Left:** Ambiguous input ($u = 0.00$) exhibiting symmetric bistability. **Right:** Biased input ($u = +0.25$) exhibiting asymmetric basin selection. Blue/Red curves: $r_1$ and $r_2$ nullclines. Black dots: stable attractors. White dot: saddle point separatrix. Dashed grey: decision threshold ($0.7$). Traces: sample stochastic trials starting at purple baseline $(0.1, 0.1)$.*
-
-!!Explain {detailed interpretation of Figure 1: explain the symmetry breaking in the left panel, how internal diffusion noise determines choices when evidence is zero, and how sensory evidence tilts the vector field in the right panel to guarantee 100% accuracy}!!
-
----
-
-## 6. How This Project Relates to Mante et al. (2013)
-
-| Feature | Mante et al. (2013) Paper | This Milestone (Reduced 2-Variable Model) |
-|---|---|---|
-| **Architecture** | 100 recurrent nonlinear $\tanh$ units trained with Hessian-free optimization | 2 analytical population rate units with hand-tuned competitive weights |
-| **Gating Mechanism** | Recurrent selection vector ($\mathbf{l}_0$) orthogonal to irrelevant input subspace | Parametric input attenuation ($g_{\text{off}}$) |
-| **Evidence Integration** | Line attractor dynamics integrating evidence over 750 ms | Bistable point attractors with threshold-crossing readout |
-| **Dimensionality** | 100D state space reduced via Targeted Dimensionality Reduction (dPCA) | Native 2D phase plane analysed via exact nullclines and Jacobian |
-
-!!Explain {briefly reflect on the difference between early selection (input filtering) vs. late selection via recurrent dynamics, referencing Mante et al. Fig 3 and Fig 5}!!
+*Figure 1: 2D Phase portraits of competing decision pools ($$r_1$$ vs. $$r_2$$). <br>
+**Left:** Un-biased input ($$u = 0.00$$) exhibiting symmetric bistability. <br>
+**Right:** Biased input ($$u = +0.25$$) exhibiting asymmetric selection. Blue/Red curves: $$r_1$$ and $$r_2$$ nullclines. Black dots: stable attractors. White dot: saddle point. Dashed grey: decision threshold ($$0.7$$). Traces: trials starting at purple baseline $(0.1, 0.1)$.*
 
 ---
 
-## 7. Quick Start
+## 6. Quick Start
 
 ```bash
 # Clone and setup environment
-git clone https://github.com/[your-username]/[your-repo].git
-cd [your-repo]
-pip install numpy scipy matplotlib torch
+git clone https://github.com/R-eya/NeuroRecurrent-Edge.git
+cd NeuroRecurrent-Edge
+pip install -r requirements.txt
 
-# 1. Test task generator (72 conditions)
-python task.py
-
-# 2. Run numerical attractor simulations
-python dynamics.py
-
-# 3. Regenerate phase portrait comparison figure
+Generate phase portrait comparison figure:
 python plot_utils.py
 ```
 
 ---
 
-## 8. Next Steps (Roadmap)
+## 7. Next Steps (Roadmap)
 
 - [ ] Train a full 100-neuron continuous-time RNN on `task.py` batches using PyTorch.
 - [ ] Implement Targeted Dimensionality Reduction (dPCA) to extract Choice, Motion, and Colour axes.
 - [ ] Recover fixed points and verify the presence of a line attractor in the trained network.
-- [ ] Deploy the 2-variable real-time simulation to a Raspberry Pi Pico with an OLED display.
+- [ ] Deploy the 2-variable real-time simulation to a Raspberry Pi Pico with an OLED display to show evidence integration in real-time.
 
 ---
 
