@@ -16,9 +16,9 @@ Currently implemented is an analytical **two-population rate attractor model** (
 
 ```mermaid
 flowchart LR
-    A["<b>1. Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts."] 
-    --> B["<b>2. Two Population Attractor: based on competition dynamics between Choice 1 ($r_1$) and Choice 2 ($r_2$), provides trajectories of evidence integration."]
-    --> C["<b>3. Computes nullclines and plots 2D phase portraits."]
+    A["<b>1. task.py <br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts."] 
+    --> B["<b>2. dynamics.py <br>Two Population Attractor: based on competition dynamics between Choice 1 ($r_1$) and Choice 2 ($r_2$), provides trajectories of evidence integration."]
+    --> C["<b>3. plit_utils.py <br>Computes nullclines and plots 2D phase portraits."]
 ```
 
 
@@ -35,11 +35,9 @@ The total synaptic currents ($I_1, I_2$) combine self-excitation, cross-inhibiti
 $$I_1 = w_{\text{self}} r_1 - w_{\text{cross}} r_2 + I_{\text{back}} + d$$
 $$I_2 = w_{\text{self}} r_2 - w_{\text{cross}} r_1 + I_{\text{back}} - d$$
 
-where drive, $ d = k_input((context_{motion} + g context_{colour}) u_{motion} + (conext_{colour} + g context_{motion}) u_{colour}) $
+ $drive, d = k_{\text{in}} \left[(c_m + g_{\text{off}} c_c) u_m + (c_c + g_{\text{off}} c_m) u_c\right]$
 and g is the factor by which irrelevant contextual evidence seeps in.
 
-- **Phase-Plane Analysis (`ctx=None`):** $d = k_{\text{in}} \cdot u$ (where $u$ is scalar sensory evidence).
-- **Full Task Simulation:** $d = k_{\text{in}} \left[(c_m + g_{\text{off}} c_c) u_m + (c_c + g_{\text{off}} c_m) u_c\right]$.
 
 Integration is performed using the **Euler–Maruyama scheme** with internal sub-stepping ($\Delta t_{\text{sub}} = 1\text{ ms}$, $N_{\text{sub}} = 10$ steps per $10\text{ ms}$ input bin):
 
