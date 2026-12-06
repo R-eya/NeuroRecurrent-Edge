@@ -12,14 +12,15 @@ class AttractorConfig:
     w_cross: float = 1.5 # Cross-inhibitory weights, mus be higher than self for a winner decision in competetion dynamics
     i_back: float = 0.1 # background current
     k_in: float = 0.5
-    noise_std: float = 0.5
+    noise_std: float = 0.02
     decision_thresh: float = 0.7
+    g_off: float = 0.1
 
 @dataclass(frozen=True)
 class SimulationResult:
-    time: Tensor
-    r1: Tensor # traj of choice 1
-    r2: Tensor # choice 2
+    time: np.ndarray
+    r1: np.ndarray # traj of choice 1
+    r2: np.ndarray # choice 2
     choice: int # the result
     reaction_time: Optional[float]
 
@@ -31,19 +32,26 @@ class TwoPopulationAttractor:
         """ Converts synaptic currents into firing rates. """
         return np.maximum(0.0, np.tanh(synaptic_drive))
 
-    def derivative(self, r1:float | np.ndarray, r2: float | np.ndarray, task_input: float | np.ndarray) -> Tuple:
-        """Derivatives of r1 and r2 trajectories"""
-        I_1 = self.cfg.w_self*r1 - self.cfg.w_cross*r2 + self.cfg.i_back + self.cfg.k_in*task_input
-        I_2 = self.cfg.w_self*r2 - self.cfg.w_cross*r1 + self.cfg.i_back - self.cfg.k_in*task_input
+    def derivative(self, r1, r2, task_input, ctx=None) -> Tuple:
+        """Derivatives of r1 and r2. ctx=None keeps the single-input path used by plot_utils."""
+        if ctx is None:
+            drive = self.cfg.k_in * task_input
+        else:
+            u_m, u_c = task_input                       # both sensory streams
+            c_m, c_c = ctx                              # context flags, 0 or 1
+            g = self.cfg.g_off
+            drive = self.cfg.k_in * ((c_m + g*c_c)*u_m + (c_c + g*c_m)*u_c)
+        I_1 = self.cfg.w_self*r1 - self.cfg.w_cross*r2 + self.cfg.i_back + drive
+        I_2 = self.cfg.w_self*r2 - self.cfg.w_cross*r1 + self.cfg.i_back - drive
         dr1_dt, dr2_dt = (-r1 + self.activation(I_1)) / self.cfg.tau, (-r2 + self.activation(I_2)) / self.cfg.tau
         return dr1_dt, dr2_dt
 
-    def step_euler_maruyama(self, r1: float, r2: float, task_input: float, dt: float) -> Tuple[float, float]:
-        dr1_dt, dr2_dt = self.derivative(r1, r2, task_input)
+    def step_euler_maruyama(self, r1: float, r2: float, task_input: float, dt: float, ctx = None) -> Tuple[float, float]:
+        dr1_dt, dr2_dt = self.derivative(r1, r2, task_input, ctx)
         dw1, dw2 = np.random.normal(0,1, size = 2)
         noise_scale = self.cfg.noise_std*np.sqrt(dt)
         r1_new, r2_new = r1 + (dr1_dt*dt) + (noise_scale*dw1), r2 + (dr2_dt*dt) + (noise_scale*dw2)
-        max(0.0, float(r1_new)), max(0.0, float(r2_new))
+        return max(0.0, float(r1_new)), max(0.0, float(r2_new))
 
     def simulate_trial(self, input_stream: np.ndarray | Tensor, dt: float = 10.0, r_init: Tuple[float, float] = (0.1, 0.1)) -> SimulationResult:
         
@@ -55,23 +63,33 @@ class TwoPopulationAttractor:
         n_steps = len(input_stream)
         time = np.arange(n_steps) * dt
 
-        r1, r2 = np.zeros(n_steps), np.zeros(n_steps)
-        r1[0], r2[0] = r_init[0], r_init[1]
+        r1, r2 = [r_init[0]], [r_init[1]]
 
         choice = 0
         reaction_time: Optional[float] = None
+        n_sub = 10                  # integration sub-steps per input bin
+        dt_sub = dt / n_sub         # 1 ms, so dt_sub / tau = 0.1
         for t in range(n_steps - 1):
-            r1_next, r2_next = self.step_euler_maruyama(r1=r1[t], r2=r2[t], task_input=float(inputs[t]), dt=dt)
-            r1[t + 1], r2[t + 1] = r1_next, r2_next
+            r1_next, r2_next = r1[t], r2[t]
+            if inputs.ndim == 2:                        # (T, 4) trial from a TrialBatch
+                u_m, u_c, c_m, c_c = inputs[t]
+                task_input, ctx = (u_m, u_c), (c_m, c_c)
+            else:                                       # 1-D stream, used by plot_utils
+                task_input, ctx = float(inputs[t]), None
+            for _ in range(n_sub):
+                r1_next, r2_next = self.step_euler_maruyama(r1_next, r2_next, task_input, dt_sub, ctx)
+            r1.append(r1_next)
+            r2.append(r2_next)
 
             if choice == 0:
                 if r1_next >= self.cfg.decision_thresh:
                     choice = 1
                     reaction_time = float((t + 1) * dt)
+                    break # threshold has been crossed
                 elif r2_next >= self.cfg.decision_thresh:
                     choice = -1
                     reaction_time = float((t + 1) * dt)
-
+                    break
         # if decision not made over threshold then jsut represent
         # furthest pooled...
         if choice == 0:
@@ -82,13 +100,8 @@ class TwoPopulationAttractor:
 
     def simulate_from_batch(self, batch: TrialBatch, dt: float = 10.0, r_init: Tuple[float, float] = (0.1, 0.1)) -> List[SimulationResult]:
         results: List[SimulationResult] = []
-        for input in batch.inputs:
-            is_motion = bool(input[0, 2] > 0.5)
-            if is_motion: #motion
-                channel = input[:, 0] # motion input stream
-            else:
-                channel = input[:, 1] # comour input stream
-            res = self.simulate_trial(channel, dt=dt, )
+        for trial in batch.inputs:                      # trial: (T, 4) = [u_m, u_c, ctx_m, ctx_c]
+            res = self.simulate_trial(trial, r_init=r_init, dt=dt)
             results.append(res)
 
         return results
@@ -102,4 +115,6 @@ class TwoPopulationAttractor:
         # Set equal to 0 and solve for 
         r2_nullcline = (1/self.cfg.w_cross)*(self.cfg.w_self*r_ran - np.arctanh(r_ran) + self.cfg.i_back + self.cfg.k_in*task_input)
         r1_nullcline = (1/self.cfg.w_cross)*(self.cfg.w_self*r_ran - np.arctanh(r_ran) + self.cfg.i_back - self.cfg.k_in*task_input)
-        return {"r1_nullcline": (r_span, r2_nullcline), "r2_nullcline": (r_span, r1_nullcline)}
+        return {"r1_nullcline": (r_ran, r2_nullcline),  # x = r1, y = r2
+                "r2_nullcline": (r1_nullcline, r_ran),  # x = r1, y = r2
+                }

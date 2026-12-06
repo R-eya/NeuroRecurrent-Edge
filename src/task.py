@@ -91,14 +91,16 @@ class ManteTaskGenerator:
         targets = torch.tensor([choice], dtype=torch.float32)
 
         metadata = {
-            "motion_coh": [motion_coh],
-            "colour_coh": [colour_coh],
-            "context": [context]
+            "motion_coh": motion_coh,
+            "colour_coh": colour_coh,
+            "context": context
         }
         return TrialBatch(inputs=inputs_3d, targets=targets, metadata=metadata)
 
     def generate_batch(self, batch_size: int, shuffle: bool = True) -> TrialBatch:
-        """Generates a balanced batch across the 72 Mante et al. conditions."""
+        """Generates a batch drawn without replacement from shuffled rounds of the 72
+        Mante et al. conditions. Each condition appears equally often only when
+        batch_size is a multiple of 72; otherwise the final partial round is unbalanced."""
         # Monkey A calibrated thresholds
         motion_coherences = [-0.50, -0.15, -0.05, 0.05, 0.15, 0.50]
         colour_coherences = [-0.50, -0.18, -0.06, 0.06, 0.18, 0.50]
@@ -111,7 +113,8 @@ class ManteTaskGenerator:
         deck = []
         while len(deck) < batch_size:
             shuffled_round = all_conditions.copy()
-            random.shuffle(shuffled_round)
+            if shuffle:
+                random.shuffle(shuffled_round)
             deck.extend(shuffled_round)
         conditions = deck[:batch_size]
 
