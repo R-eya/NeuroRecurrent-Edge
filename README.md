@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Overview
+## 1. Overview ⚖️
 
 This project investigates the dynamical mechanisms of context-dependent evidence accumulation described in **Mante et al. (2013)**. 
 
@@ -12,7 +12,7 @@ Currently implemented is an analytical **two-population rate attractor model** (
 
 ---
 
-## 2. Pipeline Architecture
+## 2. Pipeline 🔀
 
 ```mermaid
 flowchart LR
@@ -56,7 +56,7 @@ $$r_i(t + \Delta t) = \max\left(0,\, r_i(t) + \frac{dr_i}{dt}\Delta t + \sigma_{
 
 ---
 
-## 4. Parameters and Design Decisions
+## 4. Parameters and Decisions
 
 ### Task Parameters (`task.py`)
 
@@ -83,17 +83,17 @@ $$r_i(t + \Delta t) = \max\left(0,\, r_i(t) + \frac{dr_i}{dt}\Delta t + \sigma_{
 
 ---
 
-## 5. Results: Phase Portraits & Bifurcation Analysis
+## 5. Results: Phase Portraits & Bifurcation Analysis 📊
 
 ![Phase Portrait Comparison](figures/phase_portrait_comparison.png)
 
-***Figure 1: 2D Phase portraits of competing decision pools ($`r_1`$ vs. $`r_2`$)**. <br>
+***Figure 1:** 2D Phase portraits of competing decision pools ($`r_1`$ vs. $`r_2`$). <br>
 **Left:** Un-biased input ($`u = 0.00`$) exhibiting symmetric bistability. <br>
 **Right:** Biased input ($`u = +0.25`$) exhibiting asymmetric selection. Blue/Red curves: $`r_1`$ and $`r_2`$ nullclines. Black dots: stable attractors. White dot: saddle point. Dashed grey: decision threshold ($`0.7`$). Traces: trials starting at purple baseline $`(0.1, 0.1)`$.*
 
 ---
 
-## 6. Quick Start
+## 6. Quick Start ⚡
 
 ```bash
 # Clone and setup environment
@@ -107,7 +107,7 @@ python plot_utils.py
 
 ---
 
-## 7. Next Steps (Roadmap)
+## 7. Next Steps ⏭️
 
 - [ ] Train a full 100-neuron continuous-time RNN on `task.py` batches using PyTorch.
 - [ ] Implement Targeted Dimensionality Reduction (dPCA) to extract Choice, Motion, and Colour axes.
