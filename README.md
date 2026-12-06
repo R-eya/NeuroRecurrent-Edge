@@ -1,16 +1,14 @@
 # Context-Dependent Decision Making: Reduced Attractor Model Inspired by Mante et al. (2013)
 
-> **Status:** Milestone 1 complete. Implements a synthetic Mante task generator, a 2-population continuous rate model with mutual cross-inhibition, and 2D phase-plane bifurcation visualisations.
+> **Status:** In Progress.
 
 ---
 
-## 1. Overview & Research Motivation
+## 1. Overview
 
-This project investigates the dynamical mechanisms of context-dependent evidence accumulation described by **Mante, Sussillo, Shenoy & Newsome (2013)**. 
+This project investigates the dynamical mechanisms of context-dependent evidence accumulation described in **Mante et al. (2013)**. 
 
-Before training a 100-neuron recurrent neural network (RNN), this repository implements an analytical **two-population rate attractor model** (Wong & Wang, 2006; Wilson & Cowan, 1972) to study decision attractors, nullclines, and symmetry breaking in 2D phase space.
-
-!!Explain {why you chose to build this project, your personal research interest in computational neuroscience/dynamical systems, and why building a reduced 2D model is an important analytical stepping stone before training a high-dimensional 100-neuron RNN}!!
+Currently implemented is an analytical **two-population rate attractor model** (Wong & Wang, 2006; Wilson & Cowan, 1972) to study decision attractors, nullclines, and symmetry breaking in 2D phase space.
 
 ---
 
