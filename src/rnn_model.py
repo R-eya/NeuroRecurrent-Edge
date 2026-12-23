@@ -15,7 +15,7 @@ class RNNConfig:
     n_neurons: int = 100
     n_inputs: int = 4 # context channels
     tau: float = 10.0 # in ms
-    dt: float = 10.0 # gonna use 10 internal substeps
+    dt: float = 10.0 # gonna use 2 internal substeps
     n_sub: int = 5
     noise_std: float = 0.1
     lr: float = 1e-3
