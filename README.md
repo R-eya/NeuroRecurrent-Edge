@@ -17,10 +17,10 @@ Currently implemented is:
 
 ```mermaid
 flowchart LR
-    A("<div style='width: 200px;'><b>1. task.py</b><br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts.</div>")
-    B("<div style='width: 200px;'><b>2. dynamics.py</b><br>Two Population Attractor: based on competition dynamics between Choice 1 [<i>r</i><sub>1</sub>] and Choice 2 [<i>r</i><sub>2</sub>] provides trajectories of evidence integration.</div>")
-    C("<div style='width: 200px;'><b>3. plot_utils.py</b><br>Computes nullclines and plots 2D phase portraits.</div>")
-    D("<div style='width: 200px;'><b>4. rnn_model.py</b><br>Trains a 100-neuron continuous-time RNN with Adam & cosine annealing, saves weights, and plots training/psychometric curves.</div>")
+    A("<div style='width: 200px;'><b> task.py</b><br>Generate batches of trials: pairs of motion and colour evidence streams inputs along with contexts.</div>")
+    B("<div style='width: 200px;'><b> dynamics.py</b><br>Two Population Attractor: based on competition dynamics between Choice 1 [<i>r</i><sub>1</sub>] and Choice 2 [<i>r</i><sub>2</sub>] provides trajectories of evidence integration.</div>")
+    C("<div style='width: 200px;'><b> plot_utils.py</b><br>Computes nullclines and plots 2D phase portraits.</div>")
+    D("<div style='width: 200px;'><b> rnn_model.py</b><br>Trains a 100-neuron continuous-time RNN with Adam & cosine annealing, saves weights, and plots training/psychometric curves.</div>")
     A-->B-->C
     A-->D
 
