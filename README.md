@@ -37,7 +37,7 @@ flowchart LR
 
 ![Phase Portrait Comparison](figures/phase_portrait_comparison.png)
 
-***Figure 1:** 2D Phase portraits of competing decision pools ($`r_1`$ vs. $`r_2`$). <br>
+**Figure 1:** 2D Phase portraits of competing decision pools ($`r_1`$ vs. $`r_2`$). <br>
 **Left:** Un-biased input ($`u = 0.00`$) exhibiting symmetric bistability. <br>
 **Right:** Biased input exhibiting asymmetric selection. Blue/Red curves: $`r_1`$ and $`r_2`$ nullclines. Black dots: stable attractors. White dot: saddle point. Dashed grey: decision threshold ($`0.7`$). Traces: trials starting at purple baseline $`(0.1, 0.1)`$.*
 
@@ -45,14 +45,14 @@ flowchart LR
 
 ![Training loss and choice accuracy over training](figures/rnn_training_curve.png)
 
-***Figure 2:** Training loss and choice accuracy over training <br>
+**Figure 2:** Training loss and choice accuracy over training <br>
 *Left: total training loss (MSE plus L2 penalty) per epoch. Right: choice accuracy on each freshly generated batch of 72 trials.* The loss drops steeply from about 0.5 to near 0.01 within the first ~150 epochs, and accuracy rises from chance to around 95% by epoch 100. The remaining jitter reflects the noisy, per-batch nature of the metrics and the injected neural noise, not a failure to converge. Accuracy settles at or near 100% for most of the second half of training, indicating the network has learned to integrate the cued modality while ignoring the other.
 
 ### Psychometric Curves
 
 ![Psychometric curves for motion and colour contexts](figures/rnn_psychometric_curves.png)
 
-***Figure 3:** Psychometric curves for motion and colour contexts <br>
+**Figure 3:** Psychometric curves for motion and colour contexts <br>
 *Probability of choosing +1 as a function of signed coherence, for the relevant (solid blue) and irrelevant (dashed red) modality in each context.* In both contexts the relevant modality produces a sharp, almost step-like sigmoid that crosses 0.5 at zero coherence, so the network makes near-deterministic choices even at weak evidence. The irrelevant modality stays flat at roughly 0.5 across its full coherence range, with only a small deviation (about 0.52 at coherence 0.18 in the motion context). This is the context-dependent gating reported by Mante et al. (2013): the network routes only the cued stimulus into its decision.
 
 ---
