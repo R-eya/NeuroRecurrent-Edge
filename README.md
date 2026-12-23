@@ -158,7 +158,7 @@ pip install -r requirements.txt
 Generate phase portrait comparison figure:
 python plot_utils.py
 
-# Train the 100-neuron RNN, save checkpoints/rnn.pt, and generate Figures 2 & 3
+# Train the 100-neuron RNN and plot Figures 2 & 3
 python rnn_model.py
 ```
 
