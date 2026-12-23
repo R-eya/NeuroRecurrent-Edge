@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Overview ⚖️
+## ⚖️ Overview 
 
 This project investigates the dynamical mechanisms of context-dependent evidence accumulation described in **Mante et al. (2013)**. 
 
@@ -12,7 +12,7 @@ Currently implemented is an analytical **two-population rate attractor model** (
 
 ---
 
-## 2. Pipeline 🔀
+## 🔀 Pipeline 
 
 ```mermaid
 flowchart LR
@@ -31,9 +31,31 @@ flowchart LR
 
     linkStyle default stroke:#64748b,stroke-width:3px;
 ```
+---
 
+## 📊 Results
 
-## 3. Mathematical Formulae
+![Phase Portrait Comparison](figures/phase_portrait_comparison.png)
+
+***Figure 1:** 2D Phase portraits of competing decision pools ($`r_1`$ vs. $`r_2`$). <br>
+**Left:** Un-biased input ($`u = 0.00`$) exhibiting symmetric bistability. <br>
+**Right:** Biased input exhibiting asymmetric selection. Blue/Red curves: $`r_1`$ and $`r_2`$ nullclines. Black dots: stable attractors. White dot: saddle point. Dashed grey: decision threshold ($`0.7`$). Traces: trials starting at purple baseline $`(0.1, 0.1)`$.*
+
+### Training Performance
+
+![Training loss and choice accuracy over training](results/rnn_training_curve.png)
+
+*Left: total training loss (MSE plus L2 penalty) per epoch. Right: choice accuracy on each freshly generated batch of 72 trials.* The loss drops steeply from about 0.5 to near 0.01 within the first ~150 epochs, and accuracy rises from chance to around 95% by epoch 100. The remaining jitter reflects the noisy, per-batch nature of the metrics and the injected neural noise, not a failure to converge. Accuracy settles at or near 100% for most of the second half of training, indicating the network has learned to integrate the cued modality while ignoring the other.
+
+### Psychometric Curves
+
+![Psychometric curves for motion and colour contexts](results/rnn_psychometric_curves.png)
+
+*Probability of choosing +1 as a function of signed coherence, for the relevant (solid blue) and irrelevant (dashed red) modality in each context.* In both contexts the relevant modality produces a sharp, almost step-like sigmoid that crosses 0.5 at zero coherence, so the network makes near-deterministic choices even at weak evidence. The irrelevant modality stays flat at roughly 0.5 across its full coherence range, with only a small deviation (about 0.52 at coherence 0.18 in the motion context). This is the context-dependent gating reported by Mante et al. (2013): the network routes only the cued stimulus into its decision.
+
+---
+
+## Mathematical Formulae
 
 Two competing populations dynamics:
 
@@ -56,7 +78,7 @@ $$r_i(t + \Delta t) = \max\left(0,\, r_i(t) + \frac{dr_i}{dt}\Delta t + \sigma_{
 
 ---
 
-## 4. Parameters and Decisions
+## Parameters and Decisions
 
 ### Task Parameters (`task.py`)
 
@@ -83,17 +105,7 @@ $$r_i(t + \Delta t) = \max\left(0,\, r_i(t) + \frac{dr_i}{dt}\Delta t + \sigma_{
 
 ---
 
-## 5. Results: Phase Portraits & Bifurcation Analysis 📊
-
-![Phase Portrait Comparison](figures/phase_portrait_comparison.png)
-
-***Figure 1:** 2D Phase portraits of competing decision pools ($`r_1`$ vs. $`r_2`$). <br>
-**Left:** Un-biased input ($`u = 0.00`$) exhibiting symmetric bistability. <br>
-**Right:** Biased input exhibiting asymmetric selection. Blue/Red curves: $`r_1`$ and $`r_2`$ nullclines. Black dots: stable attractors. White dot: saddle point. Dashed grey: decision threshold ($`0.7`$). Traces: trials starting at purple baseline $`(0.1, 0.1)`$.*
-
----
-
-## 6. Quick Start ⚡
+## ⚡ Quick Start
 
 ```bash
 # Clone and setup environment
@@ -107,7 +119,7 @@ python plot_utils.py
 
 ---
 
-## 7. Next Steps ⏭️
+## ⏭️ Next Steps
 
 - [ ] Train a full 100-neuron continuous-time RNN on `task.py` batches using PyTorch.
 - [ ] Implement Targeted Dimensionality Reduction (dPCA) to extract Choice, Motion, and Colour axes.
